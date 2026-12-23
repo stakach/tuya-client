@@ -39,6 +39,29 @@ Datapoint IDs and value types depend on the device. Set `on_datapoint:` to use a
 
 The client connects on the first command and reopens the connection when the device hangs up. Status reads and heartbeats retry once if a reused connection drops during the request. Use `ping` for a heartbeat. Use `receive_update` to wait for a device report and `refresh([18, 19, 20])` to request a report for selected datapoints. Calls on the same client are serialized. Writes can raise `Tuya::DeviceError` with the device return code or `Tuya::ConnectionError` if the connection fails. A write is sent once, so a failure while awaiting the acknowledgement leaves its outcome uncertain.
 
+## Pool heat pumps
+
+`Tuya::PoolHeatPump` names and scales the datapoints of the Madimack InverELITE V4 and rebadged units with the Tuya model `f6ry00`. Temperatures are in Celsius even when the heat pump displays Fahrenheit.
+
+```crystal
+pump = Tuya::PoolHeatPump.new(device)
+
+state = pump.status
+state.on?                # true
+state.mode               # Heating, Cold or Auto
+state.inlet_temperature  # 24.0, the pool water
+state.setpoint           # 30.0
+state.power_usage        # 1704, in watts
+state.faults             # ["E3"]
+
+pump.start(:heating)     # turn on and select the mode
+pump.setpoint = 28       # for the current mode, in whole degrees
+pump.work_mode = :silence
+pump.on = false
+```
+
+The datapoints come from the device model and status replies published by V4 owners. They haven't been tested against a heat pump with this shard yet. The InverELITE V3 scales its water temperatures differently and isn't supported.
+
 ## Discovery
 
 ```crystal
